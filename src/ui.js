@@ -114,6 +114,7 @@ export class UI {
     $('hud').classList.toggle('hidden', mode !== 'run');
     $('btn-end').classList.toggle('hidden', mode !== 'run');
     $('btn-pause').classList.toggle('hidden', mode !== 'run');
+    $('btn-settings').classList.toggle('hidden', mode !== 'menu' && mode !== 'results');
     $('aim-ui').classList.toggle('hidden', mode !== 'aim');
     const hasRocket = stats && stats.fuel > 0;
     $('fuel-wrap').classList.toggle('hidden', !(mode === 'run' && hasRocket));

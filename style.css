@@ -166,23 +166,34 @@ html, body {
 }
 #btn-rocket.empty { opacity: 0.4; filter: grayscale(1); }
 
-#btn-mute,
-#btn-pause {
-  left: auto;
-  bottom: auto;
-  top: calc(12px + env(safe-area-inset-top));
-  right: calc(12px + env(safe-area-inset-right));
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  font-size: 17px;
-  line-height: 36px;
-  text-align: center;
+/* Corner icons, drawn bare with a soft shadow (the Just Hoop look): settings top-left, sound
+   top-right with pause under it */
+.icon-btn {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  width: 48px;
+  height: 48px;
+  padding: 3px;
+  border: none;
+  background: none;
+  color: #ece6f7;
+  filter: drop-shadow(0 2px 3px rgba(10, 20, 40, 0.55)) drop-shadow(0 0 1px rgba(10, 20, 40, 0.6));
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s;
 }
-#btn-pause { top: calc(56px + env(safe-area-inset-top)); }
+.icon-btn:active { transform: scale(0.9); }
+.icon-btn svg { display: block; width: 100%; height: 100%; }
+#btn-settings { left: calc(10px + env(safe-area-inset-left)); }
+#btn-mute,
+#btn-pause { right: calc(10px + env(safe-area-inset-right)); }
+#btn-pause { top: calc(64px + env(safe-area-inset-top)); }
 @media (max-width: 600px) {
-  /* the HUD spans the full width on phones; tuck under its right end */
-  #btn-mute { top: calc(68px + env(safe-area-inset-top)); }
+  /* while the HUD is up it spans the full width on phones, so tuck under its right end */
+  #hud:not(.hidden) ~ #btn-mute { top: calc(68px + env(safe-area-inset-top)); }
+  #hud:not(.hidden) ~ #btn-pause { top: calc(122px + env(safe-area-inset-top)); }
+}
   #btn-pause { top: calc(112px + env(safe-area-inset-top)); }
 }
 

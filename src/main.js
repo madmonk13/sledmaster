@@ -304,8 +304,11 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- sound controls ----------
 const muteBtn = document.getElementById('btn-mute');
+const SPEAKER = '<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>';
+const SPEAKER_ON = `<svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.2 9.2 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const SPEAKER_OFF = `<svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}<path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 function showMute() {
-  muteBtn.textContent = sfx.muted ? '🔇' : '🔊';
+  muteBtn.innerHTML = sfx.muted ? SPEAKER_OFF : SPEAKER_ON;
   muteBtn.setAttribute('aria-label', sfx.muted ? 'Unmute sound' : 'Mute sound');
 }
 function toggleMute() {
