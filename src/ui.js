@@ -57,13 +57,30 @@ export class UI {
     $('btn-help-close').onclick = () => this.showMenu(this.save);
     $('btn-settings-reset').onclick = () => {
       this.setSensitivity(DEFAULT_SENSITIVITY);
+      this.setRocketSide('left');
     };
+    $('rocket-left').onclick = () => this.setRocketSide('left');
+    $('rocket-right').onclick = () => this.setRocketSide('right');
   }
 
   setSensitivity(k) {
     this.save.touchSensitivity = k;
     this.h.sensitivity(k);
     this.showSensitivity();
+  }
+
+  setRocketSide(side) {
+    this.save.rocketSide = side;
+    this.h.saveSettings();
+    this.showRocketSide();
+  }
+
+  // place the rocket button and mark the matching choice in Settings
+  showRocketSide() {
+    const right = this.save.rocketSide === 'right';
+    $('btn-rocket').classList.toggle('right', right);
+    $('rocket-left').setAttribute('aria-checked', String(!right));
+    $('rocket-right').setAttribute('aria-checked', String(right));
   }
 
   showSensitivity() {
@@ -100,6 +117,7 @@ export class UI {
     $('aim-ui').classList.toggle('hidden', mode !== 'aim');
     const hasRocket = stats && stats.fuel > 0;
     $('fuel-wrap').classList.toggle('hidden', !(mode === 'run' && hasRocket));
+    $('btn-rocket').classList.toggle('hidden', !(mode === 'run' && hasRocket));
     if (mode !== 'menu') this.show(null);
   }
 
@@ -124,6 +142,7 @@ export class UI {
     const toBest = best - run.maxZ;
     $('hud-best').textContent = best > 0 ? (toBest > 0 ? `Best ${fmt(best)} m · ${fmt(toBest)} m to go` : '🏁 New best!') : '';
     if (stats.fuel > 0) $('fuel-bar').style.width = `${(body.fuel / stats.fuel) * 100}%`;
+    $('btn-rocket').classList.toggle('empty', body.fuel <= 0);
   }
 
   resetHud() {
@@ -133,7 +152,7 @@ export class UI {
   // the Paused card covers the game; the in-run buttons step aside while it's up
   showPause(on) {
     this.show(on ? 'pause' : null);
-    for (const id of ['btn-pause', 'btn-end']) $(id).classList.toggle('hidden', on);
+    for (const id of ['btn-pause', 'btn-end', 'btn-rocket']) $(id).classList.toggle('hidden', on);
   }
 
   // After a very short run, point a touchscreen player at the steering sensitivity: at most once
@@ -155,6 +174,7 @@ export class UI {
 
   showSettings() {
     this.showSensitivity();
+    this.showRocketSide();
     this.show('settings');
   }
 

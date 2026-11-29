@@ -2,6 +2,7 @@
 // The model faces +Z with +Y up; its origin sits where the runners touch the snow.
 
 import * as THREE from 'three';
+import { mergeParts } from './merge.js';
 
 const TRICK_PIVOT = 0.7; // height of the body's centre above the snow, which flips and spins turn about
 const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0) };
@@ -282,6 +283,13 @@ export function buildSled() {
   for (const child of [...group.children]) rig.add(child);
   acro.add(rig);
   group.add(acro);
+
+  // fewer draw calls: join parts that share a material. The scarf tail swings, so it stays apart,
+  // and the helmet's parts are shown, hidden and regilded one by one as it's upgraded.
+  const joined = []; // the model lives as long as the game, so its joined geometry is never disposed
+  mergeParts(rig, joined);
+  mergeParts(penguin, joined, { skip: [scarfTail] });
+  mergeParts(rocket, joined);
 
   const runnerBase = new THREE.Color(0x8a8f99);
   const runnerGold = new THREE.Color(0xffd24a);

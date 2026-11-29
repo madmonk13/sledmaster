@@ -1,6 +1,6 @@
 // Keyboard plus touch/mouse on the game canvas. The first finger down steers (and slingshots the
-// launch); a second finger held anywhere fires the rocket. In the air, a quick flick of any finger
-// is a trick.
+// launch), and in the air a quick flick of any finger is a trick. The rocket fires while its
+// on-screen button is held (see holdButton()).
 
 const BLOCKED = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space']);
 const STEER_PX = 70; // drag this far sideways for full lock (at sensitivity 1)
@@ -20,6 +20,7 @@ export class Input {
     this.onPointerUp = null; // the steering finger only
     this.onSwipe = null; // (dir: 'up' | 'down' | 'left' | 'right') while swipes are armed
     this.swipeArmed = false;
+    this.rocketHeld = false; // the on-screen rocket button is down
 
     window.addEventListener('keydown', (e) => {
       if (BLOCKED.has(e.code)) e.preventDefault();
@@ -36,6 +37,7 @@ export class Input {
       if (down !== undefined) this.onKeyUp?.(e.code, e.timeStamp - down);
     });
     window.addEventListener('blur', () => {
+      this.rocketHeld = false;
       this.keys.clear();
       this.pressedAt.clear();
       this.pointers.clear();
@@ -84,6 +86,26 @@ export class Input {
     canvas.addEventListener('pointercancel', end);
   }
 
+  // The rocket button: held while any finger (or the mouse) is down on it. Capturing the pointer
+  // keeps it held if the thumb slides off, until it lifts.
+  holdButton(el) {
+    const press = (e) => {
+      e.preventDefault();
+      this.rocketHeld = true;
+      el.classList.add('held');
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {} // the pointer already went away
+    };
+    const release = () => {
+      this.rocketHeld = false;
+      el.classList.remove('held');
+    };
+    el.addEventListener('pointerdown', press);
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, release);
+    el.addEventListener('contextmenu', (e) => e.preventDefault()); // no long-press menu
+  }
+
   // the steering finger, or null
   get pointer() {
     return this.pointers.get(this.steerId) ?? null;
@@ -115,8 +137,8 @@ export class Input {
     return Math.max(-1, Math.min(1, s));
   }
 
-  // Rocket: Space or Shift, or a second finger anywhere on the screen. (↑ and W are flips in the air.)
+  // Rocket: the on-screen button, or Space or Shift. (↑ and W are flips in the air.)
   boost() {
-    return this.pointers.size >= 2 || this.down('Space', 'ShiftLeft', 'ShiftRight');
+    return this.rocketHeld || this.down('Space', 'ShiftLeft', 'ShiftRight');
   }
 }

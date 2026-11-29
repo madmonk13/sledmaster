@@ -19,6 +19,7 @@ export function defaultSave() {
     totalCoins: 0,
     totalDistance: 0,
     touchSensitivity: DEFAULT_SENSITIVITY, // preference: how touch steering responds to a drag
+    rocketSide: 'left', // preference: which bottom corner the rocket button sits in
   };
 }
 
@@ -32,6 +33,7 @@ export function loadSave() {
     save.wingsOwned = Array.isArray(data.wingsOwned) ? data.wingsOwned : [];
     const sens = Number(save.touchSensitivity);
     save.touchSensitivity = Number.isFinite(sens) ? Math.min(SENS_MAX, Math.max(SENS_MIN, sens)) : DEFAULT_SENSITIVITY;
+    if (save.rocketSide !== 'right') save.rocketSide = 'left';
     return save;
   } catch {
     return defaultSave();

@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { mulberry32, hash1, hash2 } from './rng.js';
+import { mergeParts } from './merge.js';
 import { buildIgloo, IGLOO_DOME_R, IGLOO_TUNNEL, IGLOO_HEIGHT } from './igloo.js';
 
 export const CHUNK_LEN = 100;
@@ -66,6 +67,17 @@ const CELL_Z = CHUNK_LEN / SEG_Z;
 const snowMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 export const coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.12, 12).rotateX(Math.PI / 2);
 export const coinMat = new THREE.MeshLambertMaterial({ color: 0xffc83a, emissive: 0x7a5200 });
+// Write each coin's place and spin into its chunk's instanced mesh; collected coins shrink to nothing.
+const coinMatrix = new THREE.Matrix4();
+const coinTurn = new THREE.Quaternion();
+const coinHidden = new THREE.Matrix4().makeScale(0, 0, 0);
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const ONE = new THREE.Vector3(1, 1, 1);
+export function placeCoins(coins, mesh, spin) {
+  coinTurn.setFromAxisAngle(Y_AXIS, spin);
+  coins.forEach((c, i) => mesh.setMatrixAt(i, c.collected ? coinHidden : coinMatrix.compose(c.pos, coinTurn, ONE)));
+  mesh.instanceMatrix.needsUpdate = true;
+}
 const treeLowGeo = new THREE.ConeGeometry(2.4, 4.5, 6).translate(0, 3.6, 0);
 const treeHighGeo = new THREE.ConeGeometry(1.7, 3.6, 6).translate(0, 6.2, 0);
 const trunkGeo = new THREE.CylinderGeometry(0.35, 0.45, 1.6, 5).translate(0, 0.8, 0);
@@ -173,7 +185,6 @@ function buildSnowman(r) {
     arm.position.set(side * 0.48, 1.6, 0);
     arm.rotation.z = -side * (0.9 + r() * 0.5);
     arm.rotation.x = (r() - 0.5) * 0.4;
-    arm.castShadow = true;
     g.add(arm);
   }
   g.rotation.y = (r() - 0.5) * 0.5;
@@ -266,7 +277,7 @@ function buildBear(scale) {
     const m = new THREE.Mesh(bearBallGeo, mat);
     m.scale.set(sx, sy, sz);
     m.position.set(x, y, z);
-    m.castShadow = true;
+    m.castShadow = sx * sy * sz > 0.02; // the big lumps cast; tail, paws, snout, eyes and ears don't
     parent.add(m);
     return m;
   };
@@ -978,6 +989,8 @@ export class Terrain {
   buildChunk(ci) {
     const z0 = ci * CHUNK_LEN;
     const group = new THREE.Group();
+    const fixed = new THREE.Group(); // pieces that never move or change, joined into one mesh per material below
+    group.add(fixed);
     const disposables = [];
     const rand = mulberry32((this.seed ^ Math.imul(ci + 7, 0x85ebca6b)) >>> 0);
 
@@ -1010,7 +1023,7 @@ export class Terrain {
     geo.computeVertexNormals();
     const ground = new THREE.Mesh(geo, snowMat);
     ground.receiveShadow = true;
-    group.add(ground);
+    fixed.add(ground);
     disposables.push(geo);
 
     // ice patches: smooth ovals laid on the snow, glossy with a frosty rim
@@ -1018,7 +1031,7 @@ export class Terrain {
       const geo = this.iceGeometry(p, rand);
       const ice = new THREE.Mesh(geo, iceMat);
       ice.receiveShadow = true;
-      group.add(ice);
+      fixed.add(ice);
       disposables.push(geo);
     }
 
@@ -1034,7 +1047,7 @@ export class Terrain {
       }
       const pad = new THREE.Mesh(pg, padMat);
       pad.receiveShadow = true;
-      group.add(pad);
+      fixed.add(pad);
       disposables.push(pg);
     }
 
@@ -1042,6 +1055,7 @@ export class Terrain {
     for (const sm of this.snowmenFor(ci)) {
       if (sm.broken) continue;
       sm.mesh = buildSnowman(rand);
+      mergeParts(sm.mesh, disposables, { recolor: true });
       sm.mesh.position.set(sm.x, this.meshHeight(sm.x, sm.z) - 0.08, sm.z);
       group.add(sm.mesh);
     }
@@ -1051,11 +1065,14 @@ export class Terrain {
     for (const o of this.obstaclesFor(ci)) {
       if (o.type === 'bear') {
         o.mesh = buildBear(o.scale);
+        mergeParts(o.mesh, disposables, { recolor: true });
+        mergeParts(o.mesh.userData.head, disposables, { recolor: true });
         this.standOnPaws(o);
         group.add(o.mesh);
         continue;
       }
       o.mesh = o.type === 'tree' ? buildLaneTree(o.scale) : buildIgloo(o.scale);
+      mergeParts(o.mesh, disposables, { recolor: true });
       let floor = this.meshHeight(o.x, o.z);
       for (let k = 0; k < 8; k++) {
         const a = (k / 8) * Math.PI * 2;
@@ -1071,6 +1088,7 @@ export class Terrain {
     for (const p of this.penguinsFor(ci)) {
       if (p.down) continue;
       p.mesh = buildPenguin(p.scale);
+      mergeParts(p.mesh.userData.body, disposables, { skip: p.mesh.userData.feet, recolor: true }); // the feet are planted one by one
       p.mesh.rotation.y = p.rot;
       this.plantPenguin(p);
       group.add(p.mesh);
@@ -1080,6 +1098,8 @@ export class Terrain {
     for (const b of this.birdsFor(ci)) {
       if (b.down) continue;
       b.mesh = buildBird();
+      mergeParts(b.mesh, disposables, { recolor: true });
+      for (const wing of b.mesh.userData.wings) mergeParts(wing, disposables, { recolor: true });
       b.mesh.rotation.y = b.dir * Math.PI / 2;
       b.mesh.position.set(this.birdX(b), b.y, b.z);
       group.add(b.mesh);
@@ -1149,11 +1169,7 @@ export class Terrain {
     const addCoin = (x, y, z) => {
       const above = y - this.height(x, z);
       if (this.obstacleAt(x, z, 0.6, above) || this.penguinAt(x, z, 0.4, above)) return; // no coins buried in hazards
-      const mesh = new THREE.Mesh(coinGeo, coinMat);
-      mesh.position.set(x, y, z);
-      mesh.castShadow = true;
-      group.add(mesh);
-      coins.push({ mesh, collected: false, attract: false });
+      coins.push({ pos: new THREE.Vector3(x, y, z), collected: false, attract: false });
     };
 
     // kicker ramps, each with a coin arc over the landing
@@ -1172,7 +1188,7 @@ export class Terrain {
       geo.computeVertexNormals();
       const ramp = new THREE.Mesh(geo, rampMat);
       ramp.receiveShadow = true;
-      group.add(ramp);
+      fixed.add(ramp);
       disposables.push(geo);
       // lip markers just outside the ramp mesh, planted in the rendered snow (the coarse
       // ramp mesh doesn't follow height() exactly at its edges, so poles on it could float)
@@ -1180,7 +1196,7 @@ export class Terrain {
         const x = r.x + side * (r.w / 2 + 1.25);
         const pole = new THREE.Mesh(gateGeo, gateMat);
         pole.position.set(x, this.meshHeight(x, r.lip) - 0.08, r.lip);
-        group.add(pole);
+        fixed.add(pole);
       }
       for (let j = 0; j < 7; j++) {
         const z = r.lip + 6 + j * 4;
@@ -1233,8 +1249,19 @@ export class Terrain {
       }
     }
 
+    // all of the chunk's coins are one instanced draw (placed and spun by main.js), with no shadows
+    let coinMesh = null;
+    if (coins.length) {
+      coinMesh = new THREE.InstancedMesh(coinGeo, coinMat, coins.length);
+      coinMesh.frustumCulled = false; // coins pulled in by the magnet leave the instances' bounds
+      group.add(coinMesh);
+      disposables.push(coinMesh);
+      placeCoins(coins, coinMesh, 0);
+    }
+
+    mergeParts(fixed, disposables);
     this.scene.add(group);
-    return { ci, group, coins, cans, disposables };
+    return { ci, group, coins, coinMesh, cans, disposables };
   }
 
   iceGeometry(p, rand) {

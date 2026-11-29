@@ -133,6 +133,39 @@ html, body {
   cursor: pointer;
 }
 
+/* Rocket: a thumb-size button held to fire, in the bottom-left corner (or right, from Settings),
+   above the End run button */
+#btn-rocket {
+  position: fixed;
+  left: calc(16px + env(safe-area-inset-left));
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 107, 61, 0.85);
+  box-shadow: 0 4px 14px rgba(18, 48, 74, 0.3);
+  font-size: 34px;
+  line-height: 1;
+  padding: 0;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+  transition: transform 0.08s, opacity 0.2s;
+}
+#btn-rocket.right {
+  left: auto;
+  right: calc(16px + env(safe-area-inset-right));
+}
+#btn-rocket.held {
+  transform: scale(0.9);
+  background: rgba(224, 82, 31, 0.95);
+}
+#btn-rocket.empty { opacity: 0.4; filter: grayscale(1); }
+
 #btn-mute,
 #btn-pause {
   left: auto;
@@ -299,6 +332,28 @@ h2 { margin: 0; font-size: 26px; }
   color: var(--ink-soft);
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* two-way choice in Settings (rocket button side) */
+.seg {
+  display: flex;
+  gap: 8px;
+}
+.seg button {
+  flex: 1;
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 0;
+  border-radius: 12px;
+  border: 2px solid #d5e4f0;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.seg button[aria-checked='true'] {
+  background: var(--accent);
+  border-color: var(--accent-dark);
+  color: #fff;
 }
 
 .howto {

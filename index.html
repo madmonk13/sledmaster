@@ -40,6 +40,7 @@
     <div id="fuel-wrap" class="hidden"><span>FUEL</span><div class="bar"><div id="fuel-bar"></div></div></div>
   </div>
   <button id="btn-end" class="small-btn hidden">End run</button>
+  <button id="btn-rocket" class="hidden" aria-label="Rocket (hold)">🚀</button>
 
   <!-- Aiming UI -->
   <div id="aim-ui" class="hidden">
@@ -74,7 +75,7 @@
       <div class="howto">
         <div><b>Launch:</b> drag back on the screen, aim, release.</div>
         <div><b>Steer:</b> ←/→ or A/D, or drag left/right.</div>
-        <div><b>Boost:</b> hold Space or Shift, or touch the screen with a second finger (needs a rocket).</div>
+        <div><b>Boost:</b> hold the 🚀 button in the bottom corner (you can move it to either side in Settings), or Space or Shift. Needs a rocket.</div>
         <div id="help-tricks"><b>Tricks:</b> in the air, tap ↑ for a front flip, ↓ for a back flip, ← to spin left or → to spin right (hold ←/→ to steer), or flick the screen. Finish before you land or you crash. Chain tricks in one jump for 1x, 2x, 3x… and they pay out as coins.</div>
         <div>Ice is slippery and fast. Wings let you glide off hills.</div>
         <div><b>Snowmen:</b> smash through them at speed, but hit one slowly and you stop dead.</div>
@@ -96,6 +97,13 @@
         <div class="pref-label">Touch steering <span id="sens-value" class="pref-value"></span></div>
         <input id="sens" type="range" aria-label="Touch steering sensitivity">
         <div class="slider-ends"><span>Gentle</span><span>Sharp</span></div>
+      </div>
+      <div class="pref">
+        <div class="pref-label">Rocket button</div>
+        <div class="seg" role="radiogroup" aria-label="Rocket button side">
+          <button id="rocket-left" role="radio">Left</button>
+          <button id="rocket-right" role="radio">Right</button>
+        </div>
       </div>
       <button id="btn-settings-done" class="btn primary">Done</button>
       <button id="btn-settings-reset" class="link-btn">Reset settings</button>
