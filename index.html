@@ -27,6 +27,21 @@
   </script>
 </head>
 <body>
+  <!-- Load screen: shown until main.js draws its first frame -->
+  <div id="loader" role="status" aria-label="Loading">
+    <img class="loader-icon" src="icons/icon-192.png" alt="">
+    <div class="loader-title">Just <span>Sled</span></div>
+    <div class="loader-bar"><div></div></div>
+    <div id="loader-tip" class="loader-tip"></div>
+    <div id="loader-slow" class="loader-slow">Still loading… check your connection.</div>
+  </div>
+  <script>
+    (() => {
+      const tips = ["Wings let you glide off the tops of hills.", "Hold the rocket button to boost. Settings can move it to either side.", "Gas cans top your rocket's tank up by half.", "Hit snowmen fast and you'll smash straight through.", "Clip the edge of a tree and you'll glance off. Hit it square and you stop.", "The coin magnet pulls in nearby coins.", "Steering too twitchy? Change the sensitivity in Settings."];
+      document.getElementById('loader-tip').textContent = 'Tip: ' + tips[Math.floor(Math.random() * tips.length)];
+      setTimeout(() => document.getElementById('loader').classList.add('slow'), 12000);
+    })();
+  </script>
   <canvas id="game"></canvas>
 
   <!-- In-run HUD -->
