@@ -433,6 +433,10 @@ h2 { margin: 0; font-size: 26px; }
   color: #fff;
 }
 
+/* How to play: touchscreens see only the touch controls, everything else only the keyboard ones */
+@media (pointer: coarse) { .only-keys { display: none; } }
+@media not all and (pointer: coarse) { .only-touch { display: none; } }
+
 .howto {
   text-align: left;
   font-size: 14px;
